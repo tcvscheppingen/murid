@@ -192,7 +192,6 @@ impl App {
     }
 
     fn render_memory(&self, frame: &mut Frame, area: Rect) {
-        // let gb = |bytes: u64| bytes as f64 / 1024.0 / 1024.0 / 1024.0;
         let sys = &self.system;
 
         let lines = vec![
