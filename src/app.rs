@@ -49,11 +49,10 @@ impl App {
 
             let timeout: Duration = TICK_RATE.saturating_sub(last_tick.elapsed());
 
-            if event::poll(timeout)? {
-                if let Event::Key(key) = event::read()? {
+            if event::poll(timeout)?
+                && let Event::Key(key) = event::read()? {
                     self.handle_key(key);
                 }
-            }
 
             if last_tick.elapsed() >= TICK_RATE {
                 self.on_tick();
@@ -109,7 +108,7 @@ impl App {
 
     fn render_header(&mut self, frame: &mut Frame, area: Rect) {
         let sep = Span::styled(" | ", MUTED);
-        let uptime = System::uptime().unwrap_or_else(|_| 0);
+        let uptime = System::uptime().unwrap_or(0);
 
         let line: Line = Line::from(vec![
             "Murid Monitor".bold().fg(ACCENT),
