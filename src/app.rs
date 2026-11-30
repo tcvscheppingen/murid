@@ -6,7 +6,7 @@ use ratatui::widgets::{Block, BorderType, Gauge, LineGauge, Paragraph, Sparkline
 use ratatui::{DefaultTerminal, Frame};
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
-use sysinfo::{Disk, Disks, MINIMUM_CPU_UPDATE_INTERVAL, System};
+use sysinfo::{Disks, MINIMUM_CPU_UPDATE_INTERVAL, System};
 
 const TICK_RATE: Duration = Duration::from_millis(500);
 const MUTED: Color = Color::DarkGray;
@@ -117,6 +117,8 @@ impl App {
             self.host_name.clone().bold(),
             sep.clone(),
             Span::raw(format!("up {}h {}m", uptime / 3600, uptime % 3600 / 60)),
+            sep.clone(),
+            self.os_name.clone().bold(),
         ]);
 
         let block = Block::bordered()
@@ -192,22 +194,32 @@ impl App {
     }
 
     fn render_memory(&self, frame: &mut Frame, area: Rect) {
+        let block = panel("Memory");
+        let inner = block.inner(area);
+        frame.render_widget(block, area);
+
+        let [ram_area, swap_area, disk_area] = Layout::vertical([Constraint::Length(1); 3])
+            .spacing(1)
+            .areas(inner);
+
         let sys = &self.system;
 
-        let lines = vec![
-            Line::from(format!(
-                "RAM {:.1}/{:.1} GB",
-                gb(sys.used_memory()),
-                gb(sys.total_memory())
-            )),
-            Line::from(format!(
-                "SWAP {:.1}/{:.1} GB",
-                gb(sys.used_swap()),
-                gb(sys.total_swap()),
-            )),
-        ];
+        frame.render_widget(
+            usage_gauge("RAM", sys.used_memory(), sys.total_memory()),
+            ram_area,
+        );
 
-        frame.render_widget(Paragraph::new(lines).block(panel("Memory")), area);
+        frame.render_widget(
+            usage_gauge("SWAP", sys.used_swap(), sys.total_swap()),
+            swap_area,
+        );
+
+        if let Some(disk) = self.disks.first() {
+            let total = disk.total_space();
+            let used = total - disk.available_space();
+            let label = format!("Disk {}", disk.mount_point().display());
+            frame.render_widget(usage_gauge(&label, used, total), disk_area);
+        }
     }
 }
 
@@ -236,7 +248,7 @@ fn percent(used: u64, total: u64) -> f64 {
     }
 }
 
-fn used_gauge(name: &str, used: u64, total: u64) -> Gauge<'static> {
+fn usage_gauge(name: &str, used: u64, total: u64) -> Gauge<'static> {
     let pct = percent(used, total);
 
     Gauge::default()
