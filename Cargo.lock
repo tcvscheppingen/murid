@@ -3,14 +3,6 @@
 version = 4
 
 [[package]]
-name = "acti"
-version = "0.1.0"
-dependencies = [
- "ratatui",
- "sysinfo",
-]
-
-[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -665,6 +657,14 @@ dependencies = [
  "log",
  "wasi",
  "windows-sys",
+]
+
+[[package]]
+name = "murid"
+version = "0.1.0"
+dependencies = [
+ "ratatui",
+ "sysinfo",
 ]
 
 [[package]]
