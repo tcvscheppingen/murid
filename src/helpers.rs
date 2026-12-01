@@ -61,3 +61,13 @@ pub fn push_history(history: &mut VecDeque<f64>, value: f64) {
         history.pop_front();
     }
 }
+
+pub fn to_points(history: &VecDeque<f64>) -> Vec<(f64, f64)> {
+    let offset = HISTORY_LEN - history.len();
+
+    history
+        .iter()
+        .enumerate()
+        .map(|(i, value)| ((offset + i) as f64, *value))
+        .collect()
+}

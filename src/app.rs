@@ -5,8 +5,11 @@ use ratatui::{
     crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind},
     layout::{Constraint, Layout, Rect},
     style::{Color, Style, Stylize},
+    symbols::Marker,
     text::{Line, Span},
-    widgets::{Block, BorderType, LineGauge, Paragraph, Sparkline},
+    widgets::{
+        Axis, Block, BorderType, Chart, Dataset, GraphType, LineGauge, Paragraph, Sparkline,
+    },
 };
 
 use std::{
@@ -17,6 +20,7 @@ use std::{
 use crate::helpers::*;
 
 const TICK_RATE: Duration = Duration::from_millis(500);
+const RAM_COLOR: Color = Color::Magenta;
 
 pub struct App {
     running: bool,
@@ -25,6 +29,7 @@ pub struct App {
     host_name: String,
     os_name: String,
     cpu_history: VecDeque<f64>,
+    ram_history: VecDeque<f64>,
 }
 
 impl App {
@@ -40,6 +45,7 @@ impl App {
             host_name: System::host_name().unwrap_or_else(|_| "unknown".into()),
             os_name: System::long_os_version().unwrap_or_else(|_| "unknown OS".into()),
             cpu_history: VecDeque::with_capacity(HISTORY_LEN),
+            ram_history: VecDeque::with_capacity(HISTORY_LEN),
         };
 
         app.on_tick();
@@ -86,6 +92,8 @@ impl App {
         self.system.refresh_memory();
         self.disks.refresh(true);
         push_history(&mut self.cpu_history, self.system.global_cpu_usage() as f64);
+        let ram = percent(self.system.used_memory(), self.system.total_memory());
+        push_history(&mut self.ram_history, ram);
     }
 
     fn render(&mut self, frame: &mut Frame) {
@@ -107,7 +115,7 @@ impl App {
         self.render_header(frame, header);
         self.render_cpu(frame, cpu);
         self.render_memory(frame, memory);
-        frame.render_widget(panel("History"), history);
+        self.render_history(frame, history);
         frame.render_widget(panel("Processes"), processes);
         self.render_footer(frame, footer);
     }
@@ -226,56 +234,45 @@ impl App {
             frame.render_widget(usage_gauge(&label, used, total), disk_area);
         }
     }
-}
 
-// fn panel(title: &str) -> Block<'static> {
-//     Block::bordered()
-//         .border_type(BorderType::Rounded)
-//         .border_style(MUTED)
-//         .title(Line::from(format!(" {title} ").fg(ACCENT).bold()))
-// }
-//
-// fn level_color(percent: f64) -> Color {
-//     if percent < 50.0 {
-//         Color::Green
-//     } else if percent < 80.0 {
-//         Color::Yellow
-//     } else {
-//         Color::Red
-//     }
-// }
-//
-// fn percent(used: u64, total: u64) -> f64 {
-//     if total == 0 {
-//         0.0
-//     } else {
-//         used as f64 / total as f64 * 100.0
-//     }
-// }
-//
-// fn usage_gauge(name: &str, used: u64, total: u64) -> Gauge<'static> {
-//     let pct = percent(used, total);
-//
-//     Gauge::default()
-//         .ratio(pct / 100.0)
-//         .label(format!(
-//             "{name} {:.1} / {:.1} GB ({pct:.0}%)",
-//             gb(used),
-//             gb(total)
-//         ))
-//         .gauge_style(Style::new().fg(level_color(pct)).bg(Color::Black))
-//         .use_unicode(true)
-// }
-//
-// fn gb(bytes: u64) -> f64 {
-//     bytes as f64 / 1024.0 / 1024.0 / 1024.0
-// }
-//
-// fn push_history(history: &mut VecDeque<f64>, value: f64) {
-//     history.push_back(value);
-//
-//     if history.len() > HISTORY_LEN {
-//         // Remove first item after 120 ticks (1 minute).
-//         history.pop_front();
-//     }
-// }
+    fn render_history(&self, frame: &mut Frame, area: Rect) {
+        let cpu_points = to_points(&self.cpu_history);
+        let ram_points = to_points(&self.ram_history);
+
+        let dataset = vec![
+            Dataset::default()
+                .name("cpu")
+                .marker(Marker::Braille)
+                .graph_type(GraphType::Line)
+                .style(ACCENT)
+                .data(&cpu_points),
+            Dataset::default()
+                .name("ram")
+                .marker(Marker::Braille)
+                .graph_type(GraphType::Line)
+                .style(RAM_COLOR)
+                .data(&ram_points),
+        ];
+
+        let x_axis = Axis::default()
+            .bounds([0.0, (HISTORY_LEN - 1) as f64])
+            .labels(["60s ago", "30s", "now"])
+            .style(MUTED);
+
+        let y_axis = Axis::default()
+            .bounds([0.0, 100.0])
+            .labels(["0%", "50%", "100%"])
+            .style(MUTED);
+
+        let legend = Line::from(vec!["cpu".fg(ACCENT), "ram".fg(RAM_COLOR)]).right_aligned();
+        let block = panel("History 60s").title_top(legend);
+
+        let chart = Chart::new(dataset)
+            .block(block)
+            .x_axis(x_axis)
+            .y_axis(y_axis)
+            .legend_position(None);
+
+        frame.render_widget(chart, area);
+    }
+}
