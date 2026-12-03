@@ -206,7 +206,16 @@ impl App {
             ]
         };
 
-        let spans: Vec<Span> = [key("q", "quit")].into_iter().flatten().collect();
+        let spans: Vec<Span> = [
+            key("q", "quit"),
+            key("j", "down"),
+            key("k", "up"),
+            key("c", "sort by cpu"),
+            key("m", "sort by memory"),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
 
         frame.render_widget(Line::from(spans), area);
     }
