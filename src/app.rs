@@ -1,4 +1,4 @@
-use sysinfo::{Disks, MINIMUM_CPU_UPDATE_INTERVAL, ProcessesToUpdate, System};
+use sysinfo::{Disks, MINIMUM_CPU_UPDATE_INTERVAL, Pid, ProcessesToUpdate, System};
 
 use ratatui::{
     DefaultTerminal, Frame,
@@ -112,6 +112,9 @@ impl App {
                 self.sort_by = SortBy::Memory;
                 self.sort_processes();
             }
+            KeyCode::Char('x') => {
+                self.kill_process();
+            }
             _ => {}
         }
     }
@@ -127,6 +130,21 @@ impl App {
         push_history(&mut self.ram_history, ram);
 
         self.collect_processes();
+    }
+
+    fn get_selected_pid(&mut self) -> u32 {
+        self.table_state
+            .selected()
+            .and_then(|index| self.processes.get(index))
+            .map(|process| process.pid)
+            .expect("PID not found")
+    }
+
+    fn kill_process(&mut self) {
+        let selected_pid = self.get_selected_pid();
+        let process = self.system.process(Pid::from_u32(selected_pid)).unwrap();
+
+        process.kill();
     }
 
     fn collect_processes(&mut self) {
@@ -212,6 +230,7 @@ impl App {
             key("k", "up"),
             key("c", "sort by cpu"),
             key("m", "sort by memory"),
+            key("x", "kill process"),
         ]
         .into_iter()
         .flatten()
