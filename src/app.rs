@@ -167,7 +167,7 @@ impl App {
     fn sort_processes(&mut self) {
         match self.sort_by {
             SortBy::Cpu => self.processes.sort_by(|a, b| b.cpu.total_cmp(&a.cpu)),
-            SortBy::Memory => self.processes.sort_by(|a, b| b.memory_mb.cmp(&a.memory_mb)),
+            SortBy::Memory => self.processes.sort_by_key(|a| std::cmp::Reverse(a.memory_mb)),
         }
     }
 
