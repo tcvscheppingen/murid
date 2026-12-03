@@ -5,6 +5,21 @@ The name Murid comes from the Muridae rodent family of rats and mice and is a re
 
 <img width="1917" height="1079" alt="image" src="https://github.com/user-attachments/assets/86798818-1395-4418-b229-553025bc3eb4" />
 
+## Binaries
+
+Binaries can be downloaded from the [releases](https://github.com/tcvscheppingen/murid/releases/).
+
+**Linux**
+1. Download the linux binary
+2. Make it executable with `chmod +x murid`
+3. Run with `./murid`
+4. Put Murid in your `PATH` to make it accessible from the terminal.
+
+**Windows**
+1. Download `murid.exe`.
+2. Run it.
+
+_Windows Smart Control gives a warning about the program, this can be safely ignored_
 
 ## Building
 
