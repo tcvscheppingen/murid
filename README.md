@@ -3,6 +3,9 @@
 `murid` is a system monitor written in Rust with ratatui.  
 The name Murid comes from the Muridae rodent family of rats and mice and is a reference to ratatui.
 
+<img width="1917" height="1079" alt="image" src="https://github.com/user-attachments/assets/86798818-1395-4418-b229-553025bc3eb4" />
+
+
 ## Building
 
 ```sh
